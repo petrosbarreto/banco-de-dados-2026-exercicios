@@ -4,7 +4,12 @@
 **Entrega:** até a véspera da Aula 02, 23h59 — PR `[Aula 01] Seu Nome Completo`
 
 > ⚠️ **Saída de comando é copiada, não descrita.** E todo `.sql` entregue é executado
-> pelo CI em PostgreSQL 17 limpo. Se ele não roda lá, não roda na correção.
+> pelo CI em banco limpo. Nas aulas 01 a 05 a execução é em **SQLite**; da aula 06 em
+> diante, em **PostgreSQL 17**.
+
+**Ferramenta desta lista:** [DB Browser for SQLite](https://sqlitebrowser.org) — o
+mesmo programa usado no laboratório da aula. O banco é um arquivo: sem servidor, sem
+senha, sem configuração.
 
 ---
 
@@ -37,7 +42,19 @@ atraso. Vai ligar para o errado em 1 de 4 tentativas.
 **A prova:** (a consulta SQL que demonstra o problema, com o resultado)
 ```
 
-Carregue a planilha em uma tabela única e **prove cada problema com uma consulta**:
+Carregue a planilha em uma tabela única e **prove cada problema com uma consulta**.
+
+No DB Browser, o caminho mais rápido é importar o CSV direto:
+
+```
+Arquivo  ->  Importar  ->  Tabela a partir de arquivo CSV
+   escolha  planilha.csv
+   marque  "Primeira linha contem nomes de coluna"
+   nome da tabela:  emprestimos_planilha
+```
+
+Se preferir criar por SQL, o esquema é este — e note que **nenhuma coluna tem
+restrição**, porque a planilha original também não tinha:
 
 ```sql
 CREATE TABLE emprestimos_planilha (
@@ -47,6 +64,11 @@ CREATE TABLE emprestimos_planilha (
 );
 -- carregue os dados e escreva as consultas que expoem cada problema
 ```
+
+⚠️ **Se você importou o CSV, confira as células da última linha.** Os campos vazios do
+"Memórias Póstumas" podem ter entrado como texto vazio em vez de `NULL`, dependendo da
+opção de importação. A diferença muda o resultado das suas consultas — e perceber isso
+já é metade do exercício A2.
 
 ⚠️ **Problema apontado sem consulta que o prove vale metade.** A UC trabalha com
 prova executável desde a primeira lista.
@@ -98,13 +120,40 @@ os dois.
 
 ## Parte C — Laboratório: o primeiro esquema (35 pontos)
 
-**C1 (8 pts) — O esquema.** Crie `01-esquema.sql` com as quatro tabelas da seção 8 da
+Refaça o laboratório da aula por conta própria, em um banco **novo** — não reaproveite
+o `acervo.db` feito em sala. Repetir do zero é o exercício.
+
+**C0 (2 pts) — A integridade ligada.** Antes de tudo, ligue a verificação de chave
+estrangeira e registre como você fez:
+
+```
+Editar -> Preferencias -> Banco de dados -> marcar "Chaves estrangeiras"
+```
+
+ou, na aba **Executar SQL**:
+
+```sql
+PRAGMA foreign_keys = ON;
+SELECT * FROM pragma_foreign_keys();   -- deve retornar 1
+```
+
+⚠️ **Sem isso, dois dos quatro erros do C3 não acontecem** e o banco aceita dado
+inconsistente em silêncio. Registre também: por que você acha que o SQLite vem com
+essa verificação desligada por padrão? (Não há resposta única; o que se avalia é o
+argumento.)
+
+**C1 (7 pts) — O esquema.** Crie `01-esquema.sql` com as quatro tabelas da seção 8 da
 aula: `titulo`, `exemplar`, `leitor`, `emprestimo`. Digite, não copie.
 
-O script precisa rodar em banco vazio, do começo ao fim, sem erro. O CI confere.
+O script precisa rodar em banco **vazio**, do começo ao fim, sem erro. O CI confere,
+executando em SQLite limpo.
 
-**C2 (5 pts) — A carga.** Crie `02-carga.sql` com os dados da aula, incluindo o
-quarto leitor sem nenhum empréstimo.
+**C2 (4 pts) — A carga.** Crie `02-carga.sql` com os dados da aula, incluindo o quarto
+leitor sem nenhum empréstimo.
+
+Depois, na aba **Procurar dados**, tire uma captura de tela da tabela `emprestimo` em
+que se veja a coluna `data_devolucao` com as células `NULL`. Salve em
+`capturas/nulos.png`.
 
 **C3 (14 pts) — Os quatro erros.** Provoque cada um e registre:
 
@@ -115,11 +164,15 @@ quarto leitor sem nenhum empréstimo.
 | E3 | inserir empréstimo sem leitor | 3 |
 | E4 | apagar um título que tem exemplares | 5 |
 
-Para cada um: o comando, a **mensagem completa** do PostgreSQL, qual restrição
-impediu, e **qual anomalia da Parte A essa restrição está prevenindo**.
+Para cada um: o comando, a **mensagem completa** que o DB Browser mostrou, qual
+restrição impediu, e **qual anomalia da Parte A essa restrição está prevenindo**.
 
 A última coluna é o que se avalia. A mensagem de erro se copia; a ligação entre a
 restrição e a anomalia exige entender as duas.
+
+⚠️ **Os comandos de erro ficam no `RESPOSTAS.md`, não nos arquivos `.sql`.** Os `.sql`
+entregues precisam executar sem erro — se você colocar o E1 dentro do `01-esquema.sql`,
+o CI reprova a entrega, corretamente.
 
 **C4 (8 pts) — As consultas.** Crie `03-consultas.sql` com:
 
@@ -178,13 +231,20 @@ explicar por quê vale **+4 de bônus**.
 ```
 exercicios/aula01/
 ├── RESPOSTAS.md          # Partes A, B, C (analises) e D
+├── 00-planilha.sql       # a tabela unica da Parte A, com a carga
 ├── 01-esquema.sql
 ├── 02-carga.sql
 ├── 03-consultas.sql
-└── 00-planilha.sql       # a tabela unica da Parte A, com a carga
+└── capturas/
+    └── nulos.png         # a coluna data_devolucao com as celulas NULL
 ```
 
-Os arquivos rodam em **ordem alfabética** no CI. É por isso que eles são numerados.
+Os arquivos rodam em **ordem alfabética** no CI, em SQLite limpo. É por isso que eles
+são numerados.
+
+⚠️ **Não entregue o `acervo.db`.** O banco se reconstrói a partir dos seus scripts —
+que é justamente o que o CI verifica. Arquivo `.db` no repositório é entrega que não se
+consegue conferir.
 
 ---
 
@@ -208,8 +268,8 @@ Na última etapa do laboratório da aula, o comando que viola a **R1** — o mes
 exemplar emprestado a dois leitores ao mesmo tempo — **funciona**. Nenhuma restrição
 do esquema o impede.
 
-Proponha uma forma de impedir isso **no banco**, não na aplicação. Implemente,
-demonstre que o comando passa a falhar, e responda:
+Proponha uma forma de impedir isso **no banco**, não na aplicação. Implemente **no
+SQLite**, demonstre que o comando passa a falhar, e responda:
 
 1. O que a sua solução impede a mais do que deveria? (Existe algum empréstimo
    legítimo que ela recusa?)
@@ -218,6 +278,8 @@ demonstre que o comando passa a falhar, e responda:
 
 *(A terceira pergunta é o assunto da aula 27. Não precisa resolver — argumente.)*
 
-Não há uma única solução correta. Restrição de unicidade parcial, coluna calculada,
-gatilho e restrição de exclusão são todos caminhos defensáveis, e o que se avalia é
-a análise das três perguntas.
+Não há uma única solução correta. Índice único parcial, coluna calculada e gatilho são
+caminhos defensáveis no SQLite, e o que se avalia é a análise das três perguntas.
+
+*(O PostgreSQL tem uma quarta opção, a restrição de exclusão sobre intervalos, que o
+SQLite não oferece. Mencioná-la, mesmo sem implementar, conta a favor.)*

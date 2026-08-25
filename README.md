@@ -42,8 +42,27 @@ cd banco-de-dados-2026-exercicios
 # 3. Aponte para o original, para receber as listas novas
 git remote add upstream \
   https://github.com/petrosbarreto/banco-de-dados-2026-exercicios.git
+```
 
-# 4. Suba o banco de laboratorio
+### As duas ferramentas do semestre
+
+```
+aulas 01-05    SQLite + DB Browser for SQLite      ver o banco
+aulas 06-40    PostgreSQL 17                       trabalhar com o banco
+```
+
+**Aulas 01 a 05 — DB Browser for SQLite.** Baixe em <https://sqlitebrowser.org>. O
+banco é um arquivo: sem servidor, sem senha, sem configuração. A estrutura fica
+visível na tela enquanto os conceitos estão sendo construídos.
+
+⚠️ **Ligue a verificação de chave estrangeira** em *Editar → Preferências → Banco de
+dados*. O SQLite vem com ela desligada por padrão, e sem isso o banco aceita dado
+inconsistente em silêncio.
+
+**Da aula 06 em diante — PostgreSQL 17.** É o SGBD do projeto Acervo e de todos os
+marcos.
+
+```bash
 docker run --name acervo -e POSTGRES_PASSWORD=devlocal -p 5432:5432 -d postgres:17
 docker exec -it acervo psql -U postgres -c "SELECT version();"
 ```
@@ -82,14 +101,25 @@ git push -u origin aula14
 | Verificação | Se falhar |
 |---|---|
 | Presença de `RESPOSTAS.md` na pasta alterada | ❌ comentário pedindo o arquivo |
-| Todo `.sql` da pasta **executa** em PostgreSQL 17 limpo | ❌ comentário com o erro do banco |
+| Todo `.sql` da pasta **executa** em banco limpo | ❌ comentário com o erro do banco |
 | Título do PR no padrão | ⚠️ aviso |
 | **Credencial versionada** | ❌ **bloqueia o PR** |
+| Arquivo `.db` ou `.sqlite` versionado | ❌ **bloqueia o PR** |
 | Arquivo acima de 25 MB | ❌ **bloqueia o PR** |
 
-O CI sobe um PostgreSQL 17 de verdade e roda os seus scripts nele. Se o script
-depende de estado que só existe na sua máquina, o CI descobre — o que é melhor que o
-corretor descobrir.
+O CI executa os seus scripts de verdade, na mesma ferramenta da aula:
+
+| Pasta | Onde o CI executa |
+|---|---|
+| `exercicios/aula01` a `aula05` | **SQLite**, com `PRAGMA foreign_keys = ON` |
+| `exercicios/aula06` em diante, e `projeto/` | **PostgreSQL 17** |
+
+Se o script depende de estado que só existe na sua máquina, o CI descobre — o que é
+melhor que o corretor descobrir.
+
+⚠️ **Não versione o arquivo `.db`.** O banco se reconstrói a partir dos seus scripts, e
+é isso que se corrige. Um `.db` no repositório é entrega que não se consegue conferir —
+e o CI bloqueia.
 
 ---
 
@@ -119,18 +149,25 @@ um laudo é inteiramente a confiança em quem o assina.
 ```
 exercicios/aulaNN/
 ├── RESPOSTAS.md          # respostas escritas, saidas de comando, analises
-├── esquema.sql           # DDL, quando a lista pedir
-├── consultas.sql         # DQL, uma consulta por bloco, comentada
-├── carga.sql             # dados de teste, quando necessario
+├── 01-esquema.sql        # DDL, quando a lista pedir
+├── 02-carga.sql          # dados de teste, quando necessario
+├── 03-consultas.sql      # DQL, uma consulta por bloco, comentada
+├── capturas/             # capturas de tela, quando a lista pedir
 └── diagramas/            # DER em PNG ou SVG
 ```
+
+Os `.sql` são **numerados** porque o CI os executa em ordem alfabética. Se a ordem
+importa — e ela importa: esquema antes de carga, carga antes de consulta — o número é
+o que a garante.
 
 **Regras não negociáveis:**
 
 1. `RESPOSTAS.md` com as seções nomeadas **como no enunciado** (`## Parte A`, `### A1`).
 2. **Saída de comando é copiada, não descrita.** "Deu erro de chave estrangeira" não
    é evidência; o bloco com a mensagem completa é.
-3. Todo `.sql` roda em **banco vazio**, do começo ao fim, sem erro.
+3. Todo `.sql` roda em **banco vazio**, do começo ao fim, sem erro. Comando que
+   *deve* falhar — como os erros de restrição provocados de propósito — vai no
+   `RESPOSTAS.md`, nunca em um `.sql`.
 4. Consulta entregue vem com o resultado que ela produziu.
 5. Diagrama legível na tela. Texto pequeno demais conta como ausente.
 
@@ -217,7 +254,8 @@ As listas são publicadas **na semana da aula correspondente**.
 
 | Ferramenta | Onde obter |
 |---|---|
-| PostgreSQL 17 | <https://www.postgresql.org/download/> ou via Docker |
+| **DB Browser for SQLite** (aulas 01–05) | <https://sqlitebrowser.org> |
+| PostgreSQL 17 (aula 06 em diante) | <https://www.postgresql.org/download/> ou via Docker |
 | DBeaver | <https://dbeaver.io/download/> |
 | pgAdmin | <https://www.pgadmin.org/download/> |
 | MongoDB Community | <https://www.mongodb.com/try/download/community> |

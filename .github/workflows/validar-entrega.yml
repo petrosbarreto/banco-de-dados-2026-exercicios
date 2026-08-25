@@ -76,6 +76,19 @@ jobs:
               ].join('\n')
             })
 
+      - name: Bloquear arquivo de banco versionado
+        run: |
+          ACHADOS=$(echo "${{ steps.diff.outputs.arquivos }}" \
+            | grep -E '\.(db|sqlite|sqlite3|dump|bak)$' || true)
+          if [ -n "$ACHADOS" ]; then
+            echo "::error::Arquivo de banco no pull request:"
+            echo "$ACHADOS"
+            echo "O banco se reconstroi a partir dos scripts .sql, e e isso que se corrige."
+            echo "Entregue os scripts, nao o arquivo do banco."
+            exit 1
+          fi
+          echo "Nenhum arquivo de banco versionado."
+
       - name: Bloquear arquivo grande
         run: |
           GRANDES=""
@@ -102,7 +115,8 @@ jobs:
         env:
           PGPASSWORD: cilocal
         run: |
-          sudo apt-get -qq update && sudo apt-get -qq install -y postgresql-client
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y postgresql-client sqlite3
           PASTAS=$(echo "${{ steps.diff.outputs.arquivos }}" \
             | grep -oE '^(exercicios/aula[0-9]{2}|projeto/[^/]+)' | sort -u || true)
           [ -z "$PASTAS" ] && { echo "Nada a executar."; exit 0; }
@@ -110,22 +124,49 @@ jobs:
           for p in $PASTAS; do
             SQLS=$(find "$p" -name '*.sql' | sort || true)
             [ -z "$SQLS" ] && continue
-            DB="v_$(echo "$p" | tr -c 'a-z0-9' '_')"
-            psql -h localhost -U postgres -d validacao -c "DROP DATABASE IF EXISTS $DB;" -q
-            psql -h localhost -U postgres -d validacao -c "CREATE DATABASE $DB;" -q
-            echo "── $p  (banco $DB)"
-            for f in $SQLS; do
-              printf '   %-45s ' "$(basename $f)"
-              if psql -h localhost -U postgres -d "$DB" -v ON_ERROR_STOP=1 -q -f "$f" > /tmp/out.txt 2>&1; then
-                echo "ok"
-              else
-                echo "ERRO"; sed 's/^/      /' /tmp/out.txt | head -20; FALHOU=1
-              fi
-            done
+
+            # As aulas 01 a 05 usam SQLite (DB Browser); da 06 em diante, PostgreSQL.
+            # 10# forca base decimal: sem isso, "08" e lido como octal invalido.
+            AULA=$(echo "$p" | grep -oE 'aula[0-9]{2}' | grep -oE '[0-9]{2}' || true)
+            if [ -n "$AULA" ] && [ "$((10#$AULA))" -le 5 ]; then
+              MOTOR=sqlite
+            else
+              MOTOR=postgres
+            fi
+            echo "── $p  (motor: $MOTOR)"
+
+            if [ "$MOTOR" = "sqlite" ]; then
+              DB=$(mktemp -u /tmp/validacao-XXXX.db)
+              for f in $SQLS; do
+                printf '   %-45s ' "$(basename $f)"
+                # PRAGMA na frente: o SQLite nao verifica chave estrangeira por padrao,
+                # e a lista exige que a integridade esteja ligada.
+                if { echo "PRAGMA foreign_keys = ON;"; cat "$f"; } \
+                     | sqlite3 -bail "$DB" > /tmp/out.txt 2>&1; then
+                  echo "ok"
+                else
+                  echo "ERRO"; sed 's/^/      /' /tmp/out.txt | head -20; FALHOU=1
+                fi
+              done
+              rm -f "$DB"
+            else
+              DB="v_$(echo "$p" | tr -c 'a-z0-9' '_')"
+              psql -h localhost -U postgres -d validacao -c "DROP DATABASE IF EXISTS $DB;" -q
+              psql -h localhost -U postgres -d validacao -c "CREATE DATABASE $DB;" -q
+              for f in $SQLS; do
+                printf '   %-45s ' "$(basename $f)"
+                if psql -h localhost -U postgres -d "$DB" -v ON_ERROR_STOP=1 -q -f "$f" > /tmp/out.txt 2>&1; then
+                  echo "ok"
+                else
+                  echo "ERRO"; sed 's/^/      /' /tmp/out.txt | head -20; FALHOU=1
+                fi
+              done
+            fi
           done
           if [ "$FALHOU" = "1" ]; then
             echo "::error::Algum script SQL nao executou em banco limpo."
-            echo "Os arquivos rodam em ordem alfabetica. Nomeie como 01-esquema.sql, 02-carga.sql, 03-consultas.sql se a ordem importar."
+            echo "Os arquivos rodam em ordem alfabetica: 01-esquema.sql, 02-carga.sql, 03-consultas.sql."
+            echo "Comando que DEVE falhar (erro de restricao provocado de proposito) vai no RESPOSTAS.md, nao em .sql."
             exit 1
           fi
 
