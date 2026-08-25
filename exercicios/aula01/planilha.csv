@@ -1,0 +1,8 @@
+codigo_exemplar,titulo,autor,isbn,leitor,telefone_leitor,categoria,data_emprestimo,data_devolucao
+EX-00412,Vidas Secas,Graciliano Ramos,9788501000000,Ana Souza,81 99000-1122,estudante,2026-08-03,2026-08-17
+EX-01180,Vidas Secas,Graciliano Ramos,9788501000000,Bruno Lima,81 99000-3344,comum,2026-08-04,2026-08-18
+EX-00412,Vidas Secas,GRACILIANO RAMOS,9788501000000,Ana Souza,81 99000-1122,estudante,2026-08-20,2026-09-03
+EX-02901,O Cortiço,Aluísio Azevedo,9788501000017,Ana Souza,81 98888-7766,estudante,2026-08-05,2026-08-19
+EX-00733,Grande Sertão: Veredas,João G. Rosa,9788501000024,Carla Dias,81 99000-5566,professor,2026-08-06,2026-09-06
+EX-01180,Vidas Secas,Graciliano Ramos,9788501000000,Ana Souza,81 99000-1122,estudante,2026-08-04,2026-08-18
+EX-04120,Memórias Póstumas,Machado de Assis,9788501000031,,,,,
